@@ -446,7 +446,7 @@ const fmtMoney=n=>'¥'+Number(n||0).toLocaleString('zh-CN');
 const fmtMonth=m=>{const t=String(m||'').match(/^(\d{4})\D?(\d{1,2})/);return t?t[1]+'年'+(+t[2])+'月':String(m||'—')};
 const colorOf=s=>({'职工':'','在岗':'','已上传':'g','已发放':'g','已通过':'g','已完成':'g','有效':'g','未上传':'o','待审核':'o','待开始':'o','即将到期':'o','进行中':'b','已过期':'r','驳回':'r','已驳回':'r'})[s]||'gray';
 
-let state={tab:'todo',view:null,todoCat:'全部',staffFilter:'全部',staffQ:'',staffSel:null,staffSort:'default',staffAgeMin:'',staffAgeMax:'',staffWorkMin:'',staffWorkMax:'',searchOpen:false,staffData:null,staffFacets:null,staffKey:'',staffList:[],detailFull:null,chgRange:'all',chgView:'timeline',chgType:'',chgPost:'',trainFilter:'全部',trainQ:'',trainKind:'自培',trainIdx:0,trainFull:null,trainDetailTab:'培训基本信息',warnFilter:'全部',salaryIdx:0,salaryFilter:'全部',salaryData:null,salaryKey:'',unitQ:'',unitAttr:[],unitData:null,currentUnit:null};
+let state={tab:'staff',view:null,todoCat:'全部',staffFilter:'全部',staffQ:'',staffSel:null,staffSort:'default',staffAgeMin:'',staffAgeMax:'',staffWorkMin:'',staffWorkMax:'',searchOpen:false,staffData:null,staffFacets:null,staffKey:'',staffList:[],detailFull:null,chgRange:'all',chgView:'timeline',chgType:'',chgPost:'',trainFilter:'全部',trainQ:'',trainKind:'自培',trainIdx:0,trainFull:null,trainDetailTab:'培训基本信息',warnFilter:'全部',salaryIdx:0,salaryFilter:'全部',salaryData:null,salaryKey:'',unitQ:'',unitAttr:[],unitData:null,currentUnit:null};
 const viewStack=[];
 
 function tag(t,c){return `<span class="tag ${c||colorOf(t)}">${esc(t)}</span>`}
@@ -1235,7 +1235,7 @@ function openPreview(pv, title, type, openUrl){
 }
 function closePreview(){const ov=document.getElementById('pvOverlay');if(ov)ov.remove()}
 
-const TABS=[{k:'todo',n:'待办',i:'todo'},{k:'staff',n:'员工',i:'staff'},{k:'train',n:'培训',i:'train'},{k:'unit',n:'机构',i:'unit'},{k:'notice',n:'通知',i:'notice'}];
+const TABS=[{k:'staff',n:'员工',i:'staff'},{k:'unit',n:'机构',i:'unit'}];
 
 function render(){
   const ae=document.activeElement, wasQ=!!(ae&&ae.id==='q'), caret=wasQ?ae.selectionStart:null;
@@ -1249,7 +1249,7 @@ function render(){
   app.innerHTML=html;
   app.scrollTop=keepScroll?sc:0;
   if(wasQ&&state.searchOpen){const nq=app.querySelector('#q');if(nq){nq.focus();try{nq.setSelectionRange(caret,caret)}catch(e){}}}
-  tabbar.innerHTML=TABS.map(t=>`<div class="tb ${t.k===state.tab?'on':''}" data-tab="${t.k}">${svg(ICON[t.i])}${t.n}${t.k==='todo'?'<span class="bdg">9+</span>':(t.k==='notice'?`<span class="bdg">${DATA.warns.filter(w=>!w.read).length}</span>`:'')}</div>`).join('');
+  tabbar.innerHTML=TABS.map(t=>`<div class="tb ${t.k===state.tab?'on':''}" data-tab="${t.k}">${svg(ICON[t.i])}${t.n}</div>`).join('');
   bind();
 }
 function go(html,title){viewStack.push({tab:state.tab});state.view={html,title};render()}
