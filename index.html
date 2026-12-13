@@ -49,6 +49,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 .hero h1{font-size:22px;font-weight:750;letter-spacing:.5px}
 .hero .sub{font-size:11px;opacity:.85;margin-top:4px}
 .hero .avatar{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:18px}
+.hero-user{display:flex;align-items:center;gap:6px;cursor:pointer;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:22px;padding:4px 10px 4px 4px;-webkit-tap-highlight-color:transparent}
+.hero-user:active{background:rgba(255,255,255,.3)}
+.hu-av{width:28px;height:28px;border-radius:50%;background:#fff;color:#1E40AF;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.hu-out{font-size:11px;opacity:.92;white-space:nowrap}
 .search{display:flex;align-items:center;gap:8px;background:#fff;border-radius:11px;padding:10px 12px;color:var(--muted);font-size:12.5px;margin-top:14px;box-shadow:0 4px 12px rgba(0,0,0,.08)}
 .search svg{width:15px;height:15px;flex:0 0 auto;stroke:#94A3B8;fill:none;stroke-width:2}
 .search input{border:none;outline:none;flex:1;font-size:12.5px;color:var(--text);background:transparent;width:100%}
@@ -461,9 +465,46 @@ const colorOf=s=>({'职工':'','在岗':'','已上传':'g','已发放':'g','已�
 let state={tab:'staff',view:null,todoCat:'全部',staffFilter:'全部',staffQ:'',staffSel:null,staffSort:'default',staffAgeMin:'',staffAgeMax:'',staffWorkMin:'',staffWorkMax:'',searchOpen:false,staffData:null,staffFacets:null,staffKey:'',staffList:[],detailFull:null,chgRange:'all',chgView:'timeline',chgType:'',chgPost:'',trainFilter:'全部',trainQ:'',trainKind:'自培',trainIdx:0,trainFull:null,trainDetailTab:'培训基本信息',warnFilter:'全部',salaryIdx:0,salaryFilter:'全部',salaryData:null,salaryKey:'',unitQ:'',unitAttr:[],unitData:null,currentUnit:null};
 const viewStack=[];
 
+/* ---------- 详情预取与缓存 ----------
+   列表加载后，后台空闲把当前页详情拉进缓存；命中缓存的详情秒开。
+   小并发(2) + 串行节流(250ms)，避免打满公网隧道影响用户实时点击。 */
+const detailCache={staff:{},unit:{}};          // code/id -> 完整详情 data
+const inflight={staff:new Map(),unit:new Map()}; // 同一 key 只发一个请求
+const prefetchQ={staff:[],unit:[]};
+const prefetchRunning={staff:0,unit:0};
+const PF_CONC=2, PF_GAP=250, PF_MAX_STAFF=40, PF_MAX_UNIT=12;
+function _fetchDetailOnce(kind,key){
+  const cf=detailCache[kind];
+  if(cf[key]) return Promise.resolve({code:0,data:cf[key]});
+  if(inflight[kind].has(key)) return inflight[kind].get(key);
+  const path=(kind==='staff'?'/api/staff/':'/api/unit/')+encodeURIComponent(key);
+  const pr=fetch(apiURL(path),{cache:'no-store',headers:authHeaders()})
+    .then(r=>{ if(r.status===401){handle401();return null} return r.json() })
+    .then(j=>{ if(j&&j.code===0&&j.data)cf[key]=j.data; return j })
+    .catch(()=>null)
+    .finally(()=>inflight[kind].delete(key));
+  inflight[kind].set(key,pr);
+  return pr;
+}
+function schedulePrefetch(kind,list){
+  const max=kind==='staff'?PF_MAX_STAFF:PF_MAX_UNIT, cf=detailCache[kind];
+  const keys=(list||[]).slice(0,max).map(x=>kind==='staff'?x.code:x.id).filter(Boolean);
+  prefetchQ[kind]=keys.filter(k=>!cf[k]&&!inflight[kind].has(k)).map(k=>({key:k}));
+  pumpPrefetch(kind);
+}
+function pumpPrefetch(kind){
+  while(prefetchRunning[kind]<PF_CONC && prefetchQ[kind].length){
+    const item=prefetchQ[kind].shift();
+    if(detailCache[kind][item.key]||inflight[kind].has(item.key))continue;
+    prefetchRunning[kind]++;
+    Promise.resolve(_fetchDetailOnce(kind,item.key))
+      .finally(()=>{ prefetchRunning[kind]--; setTimeout(()=>pumpPrefetch(kind),PF_GAP); });
+  }
+}
+
 function tag(t,c){return `<span class="tag ${c||colorOf(t)}">${esc(t)}</span>`}
 function chipRow(items,active,key){return `<div class="chips">${items.map(x=>`<span class="chip ${x===active?'on':''}" data-key="${key}" data-val="${esc(x)}">${esc(x)}</span>`).join('')}</div>`}
-function hero(title,sub,ph){return `<div class="hero"><div class="r1"><div><h1>${title}</h1><div class="sub">${sub}</div></div><div class="avatar">👤</div></div>${ph?`<div class="search">${svg(ICON.search)}<input id="q" placeholder="${ph}" value="${esc(state[keyOf(ph)]||'')}"></div>`:''}</div>`}
+function hero(title,sub,ph){const _u=(DATA&&DATA.meta&&DATA.meta.user)||{};const _un=String(_u.name||'我').slice(0,1);return `<div class="hero"><div class="r1"><div><h1>${title}</h1><div class="sub">${sub}</div></div><div class="hero-user" data-logout title="退出登录"><span class="hu-av">${esc(_un)}</span><span class="hu-out">退出</span></div></div>${ph?`<div class="search">${svg(ICON.search)}<input id="q" placeholder="${ph}" value="${esc(state[keyOf(ph)]||'')}"></div>`:''}</div>`}
 function keyOf(ph){return ph.includes('员工')||ph.includes('工号')?'staffQ':(ph.includes('培训')?'trainQ':'')}
 
 /* ---------- 待办 ---------- */
@@ -691,17 +732,22 @@ async function fetchStaff(withFacets) {
     if (j.code === 0 && j.data) {
       state.staffData = j.data;
       if (j.data.facets) state.staffFacets = j.data.facets;
-      if (state.tab === 'staff' && !state.view) render();
+      if (state.tab === 'staff' && !state.view) {
+        render();
+        // 后台预取当前页详情，用户点开时秒进
+        schedulePrefetch('staff', j.data.list);
+      }
     }
   } catch (e) { state.staffKey = ''; }
 }
 // 拉取员工完整档案（学历/履历/证书/奖罚/家庭等子表数据）
 async function loadStaffDetail(code, idx) {
   try {
-    const res = await fetch(apiURL('/api/staff/' + encodeURIComponent(code)), { cache: 'no-store', headers: authHeaders() });
-    if (res.status === 401) { handle401(); return; }
-    const j = await res.json();
-    if (j.code === 0 && j.data) {
+    // 命中预取缓存：零等待直接渲染（用户点击时无需再走网络）
+    const hit = detailCache.staff[code];
+    if (hit) { state.detailFull = hit; if (state.view && state._staffIdx === idx) { state.view.html = pageStaffDetail(idx); render(); } return; }
+    const j = await _fetchDetailOnce('staff', code);
+    if (j && j.code === 0 && j.data) {
       state.detailFull = j.data;
       if (state.view && state._staffIdx === idx) { state.view.html = pageStaffDetail(idx); render(); }
     }
@@ -1067,13 +1113,13 @@ function pageUnit() {
 }
 async function loadUnitDetail(id) {
   try {
-    const res = await fetch(apiURL('/api/unit/' + encodeURIComponent(id)), { cache: 'no-store', headers: authHeaders() });
-    if (res.status === 401) { handle401(); return; }
-    const j = await res.json();
-    if (j.code === 0 && j.data) {
+    const hit = detailCache.unit[id];
+    if (hit) { state.currentUnit = hit; if (state.view && state._unitId === id) { state.view.html = pageUnitDetail(); render(); } return; }
+    const j = await _fetchDetailOnce('unit', id);
+    if (j && j.code === 0 && j.data) {
       state.currentUnit = j.data;
       if (state.view && state._unitId === id) { state.view.html = pageUnitDetail(); render(); }
-    } else if (j.code === 1) {
+    } else if (j && j.code === 1) {
       state.unitErr = j.message || '无法访问';
       if (state.view && state._unitId === id) { state.view.html = pageUnitDetail(); render(); }
     }
@@ -1358,7 +1404,8 @@ function bind(){
   // 人员列表
   app.querySelectorAll('[data-staff]').forEach(e=>e.onclick=()=>{const idx=+e.dataset.staff;state._staffIdx=idx;state.detailTab='基本信息';
     const s=(state.staffList&&state.staffList[idx])||DATA.staff.list[idx];
-    state.detailFull=null;go(pageStaffDetail(idx),'员工档案');if(s&&s.code)loadStaffDetail(s.code,idx)});
+    state.detailFull=(s&&s.code&&detailCache.staff[s.code])||null;   // 缓存命中：带数据进详情，零闪屏
+    go(pageStaffDetail(idx),'员工档案');if(s&&s.code&&!state.detailFull)loadStaffDetail(s.code,idx)});
   // 员工详情标签
   app.querySelectorAll('[data-dtab]').forEach(e=>e.onclick=()=>{state.detailTab=e.dataset.dtab;state.view.html=pageStaffDetail(state._staffIdx??0,state.detailTab);render()});
   // 培训卡片
@@ -1372,7 +1419,7 @@ function bind(){
     state.view.html=pageTrainDetail(state.trainKind,state.trainIdx,state._trainId);render()});
   // 机构列表 → 机构详情
   app.querySelectorAll('[data-unit]').forEach(e=>e.onclick=()=>{const id=e.dataset.unit;
-    state._unitId=id;state.currentUnit=null;state.unitErr=null;state.unitTab='基本信息';state.unitTrainKind='全部';go(pageUnitDetail(),'机构详情');loadUnitDetail(id)});
+    state._unitId=id;state.currentUnit=detailCache.unit[id]||null;state.unitErr=null;state.unitTab='基本信息';state.unitTrainKind='全部';go(pageUnitDetail(),'机构详情');if(!state.currentUnit)loadUnitDetail(id)});
   // 机构属性筛选（可多选切换）
   app.querySelectorAll('[data-uattr]').forEach(e=>e.onclick=()=>{const a=e.dataset.uattr;const arr=state.unitAttr||[];const i=arr.indexOf(a);
     if(i>=0)arr.splice(i,1);else arr.push(a);state.unitAttr=arr;render()});
@@ -1386,9 +1433,10 @@ function bind(){
   app.querySelectorAll('[data-unitstaff]').forEach(e=>e.onclick=()=>{const idx=+e.dataset.unitstaff;
     const st=(state.currentUnit&&state.currentUnit.staff)||[];
     state.staffList=st.map(s=>({...s,gender:s.genderText}));   // 详情列表数据源
-    state._staffIdx=idx;state.detailTab='基本信息';state.detailFull=null;
+    state._staffIdx=idx;state.detailTab='基本信息';
     const s=st[idx];
-    go(pageStaffDetail(idx),'员工档案');if(s&&s.code)loadStaffDetail(s.code,idx)});
+    state.detailFull=(s&&s.code&&detailCache.staff[s.code])||null;
+    go(pageStaffDetail(idx),'员工档案');if(s&&s.code&&!state.detailFull)loadStaffDetail(s.code,idx)});
   // 通知
   app.querySelectorAll('[data-warn]').forEach(e=>e.onclick=()=>go(pageNoticeDetail(+e.dataset.warn),'通知详情'));
   // 年月切换：左＝更早（索引+1），右＝更新（索引-1）
@@ -1439,6 +1487,9 @@ async function loadData(){
     if(j && j.success && j.data){
       DATA = j.data;               // 用后端实时数据（已按权限过滤）覆盖兜底数据
       hideLogin();render();
+      // 空闲时预取机构详情（数据来自 bootstrap），首屏后再跑，不抢带宽
+      const _idle = window.requestIdleCallback || (cb => setTimeout(cb, 300));
+      _idle(() => schedulePrefetch('unit', DATA.units));
       // 性能门禁：首屏超过 2s 自动标记
       const ms=Math.round(performance.now()-t0);
       if(ms>2000) console.warn(`[SLOW] 首屏加载 ${ms}ms（>2000ms，需优化）`);
