@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#2563EB">
 <!-- 后端 API 地址：与后端同源部署时留空；静态托管时填后端完整地址，如 https://api.example.com -->
-<meta name="api-base" content="https://feb-pediatric-months-polar.trycloudflare.com">
+<meta name="api-base" content="https://cheats-starts-london-justin.trycloudflare.com">
 <title>人力通 · 移动端</title>
 <style>
 :root{
@@ -1299,8 +1299,11 @@ function closePreview(){const ov=document.getElementById('pvOverlay');if(ov)ov.r
 
 const TABS=[{k:'staff',n:'员工',i:'staff'},{k:'unit',n:'机构',i:'unit'}];
 
+// 中文输入法（IME）组合期间禁止重建 DOM，否则拼音组合被打断、中文上不了屏
+let imeComposing=false, pendingRender=false;
 function render(){
-  const ae=document.activeElement, wasQ=!!(ae&&ae.id==='q'), caret=wasQ?ae.selectionStart:null;
+  if(imeComposing){pendingRender=true;return;}
+  const ae=document.activeElement, wasId=(ae&&(ae.id==='q'||ae.id==='uq'))?ae.id:null, caret=wasId?ae.selectionStart:null;
   const keepScroll=!!state._keepScroll, sc=app.scrollTop;
   state._keepScroll=false;
   let html='';
@@ -1310,7 +1313,7 @@ function render(){
   }
   app.innerHTML=html;
   app.scrollTop=keepScroll?sc:0;
-  if(wasQ&&state.searchOpen){const nq=app.querySelector('#q');if(nq){nq.focus();try{nq.setSelectionRange(caret,caret)}catch(e){}}}
+  if(wasId){const ni=app.querySelector('#'+wasId);if(ni){ni.focus();try{ni.setSelectionRange(caret,caret)}catch(e){}}}
   tabbar.innerHTML=TABS.map(t=>`<div class="tb ${t.k===state.tab?'on':''}" data-tab="${t.k}">${svg(ICON[t.i])}${t.n}</div>`).join('');
   bind();
 }
@@ -1325,19 +1328,25 @@ function bind(){
   // 搜索输入
   const q=app.querySelector('#q');
   if(q){
+    q.addEventListener('compositionstart',()=>{imeComposing=true});
+    q.addEventListener('compositionend',()=>{imeComposing=false;if(pendingRender){pendingRender=false;render()}});
     q.onfocus=()=>{if(state.tab==='staff'&&!state.searchOpen){state.searchOpen=true;render();
       const nq=app.querySelector('#q');if(nq){nq.focus();try{nq.setSelectionRange(nq.value.length,nq.value.length)}catch(e){}}}};
+    // 输入时不再同步 render（会销毁输入框节点、打断中文输入法组合）；
+    // 列表刷新交给 fetchStaff 数据返回后的异步 render。
     q.oninput=e=>{const v=e.target.value;
       if(state.tab==='staff'){
-        state.staffQ=v;const pos=q.selectionStart;render();
-        const nq=app.querySelector('#q');if(nq){nq.focus();try{nq.setSelectionRange(pos,pos)}catch(e){}}
+        state.staffQ=v;
         clearTimeout(window.__staffQt);window.__staffQt=setTimeout(()=>fetchStaff(false),260);
-      }else{state.trainQ=v;const pos=q.selectionStart;render();
-        const nq=app.querySelector('#q');if(nq){nq.focus();try{nq.setSelectionRange(pos,pos)}catch(e){}}}};
+      }else{state.trainQ=v;}};
   }
   // 单位搜索
-  const uq=app.querySelector('#uq');if(uq)uq.oninput=e=>{const v=e.target.value,pos=uq.selectionStart;
-    state.unitQ=v;render();const nq=app.querySelector('#uq');if(nq){nq.focus();try{nq.setSelectionRange(pos,pos)}catch(e){}}};
+  const uq=app.querySelector('#uq');
+  if(uq){
+    uq.addEventListener('compositionstart',()=>{imeComposing=true});
+    uq.addEventListener('compositionend',()=>{imeComposing=false;if(pendingRender){pendingRender=false;render()}});
+    uq.oninput=e=>{state.unitQ=e.target.value;clearTimeout(window.__unitQt);window.__unitQt=setTimeout(()=>render(),120)};
+  }
   // 大搜索：搜索后折叠 / 收起 / 重置
   const bsgo=app.querySelector('#bsgo');if(bsgo)bsgo.onclick=()=>{
     // 先按自然语言解析条件（如「35岁以下本科以上中级职称」），命中则回填筛选区
