@@ -242,6 +242,30 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 .msgdetail .att{margin-top:14px;padding:11px;background:var(--page);border-radius:10px;font-size:11px;color:var(--muted);line-height:1.8}
 .perm{margin:14px 14px 0;background:var(--softorange);border:1px solid #FDE3B8;border-radius:12px;padding:11px 13px;font-size:11px;color:#92400E;line-height:1.6;display:flex;gap:8px}
 .empty{text-align:center;color:var(--muted);font-size:12px;padding:40px 20px}
+/* ==== AI 问答 ==== */
+.aiwrap{padding:14px}
+.ai-head{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+.ai-badge{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#7C3AED,#2563EB);color:#fff;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.ai-badge svg{width:20px;height:20px;stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ai-head h1{font-size:19px;font-weight:800;letter-spacing:.5px}
+.ai-head .sub{font-size:11px;color:var(--muted);margin-top:2px}
+.ai-box{background:#fff;border-radius:14px;box-shadow:0 2px 9px rgba(30,50,90,.05);padding:12px;border:1px solid var(--line)}
+.ai-inputrow{display:flex;gap:8px;align-items:center}
+.ai-inputrow input{flex:1;min-width:0;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:13px;background:var(--page);outline:none}
+.ai-inputrow input:focus{border-color:var(--primary);background:#fff}
+.ai-send{height:42px;padding:0 16px;border:0;border-radius:10px;background:var(--primary);color:#fff;font-size:13px;font-weight:700;cursor:pointer;flex:0 0 auto}
+.ai-send:disabled{opacity:.5;cursor:default}
+.ai-examples{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ai-ex{font-size:11px;padding:5px 10px;border-radius:14px;background:var(--softpurple);color:#6D28D9;font-weight:600;cursor:pointer}
+.ai-summary{margin-top:12px;background:linear-gradient(135deg,#F5F3FF,#EAF2FE);border-radius:12px;padding:11px 13px;font-size:12.5px;color:#4338CA;line-height:1.6;font-weight:600}
+.ai-summary .q{color:#6D28D9;font-weight:500;font-size:11px;display:block;margin-bottom:3px}
+.ai-follow{margin-top:12px}
+.ai-follow .lbl{font-size:11px;color:var(--muted);margin-bottom:7px}
+.ai-sug{display:block;width:100%;text-align:left;border:1px solid #DDD6FE;background:#fff;border-radius:11px;padding:10px 12px;margin-bottom:7px;font-size:12.5px;color:#5B21B6;font-weight:650;cursor:pointer;position:relative}
+.ai-sug::after{content:'›';position:absolute;right:12px;color:#A78BFA;font-size:16px}
+.ai-loading{text-align:center;color:var(--muted);font-size:12px;padding:26px}
+.ai-spin{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--primary);border-radius:50%;animation:airot .7s linear infinite;vertical-align:-3px;margin-right:6px}
+@keyframes airot{to{transform:rotate(360deg)}}
 .foot-note{text-align:center;font-size:10px;color:#94A3B8;padding:22px 14px 30px;line-height:1.7}
 .hidden{display:none!important}
 /* ==== 档案附件 ==== */
@@ -455,7 +479,8 @@ const ICON={
   salary:'<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/>',
   notice:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9z"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/>',
-  unit:'<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M8 10h1M12 10h1M16 10h1M8 13h1M12 13h1M16 13h1"/>'
+  unit:'<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M8 10h1M12 10h1M16 10h1M8 13h1M12 13h1M16 13h1"/>',
+  ai:'<rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M8 3h8M9 12h.01M15 12h.01M9 16h6"/><circle cx="12" cy="2" r="0.5"/>'
 };
 const svg=(p,c='')=>`<svg viewBox="0 0 24 24" class="${c}" stroke="currentColor">${p}</svg>`;
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -464,7 +489,7 @@ const fmtMoney=n=>'¥'+Number(n||0).toLocaleString('zh-CN');
 const fmtMonth=m=>{const t=String(m||'').match(/^(\d{4})\D?(\d{1,2})/);return t?t[1]+'年'+(+t[2])+'月':String(m||'—')};
 const colorOf=s=>({'职工':'','在岗':'','已上传':'g','已发放':'g','已通过':'g','已完成':'g','有效':'g','未上传':'o','待审核':'o','待开始':'o','即将到期':'o','进行中':'b','已过期':'r','驳回':'r','已驳回':'r'})[s]||'gray';
 
-let state={tab:'staff',view:null,todoCat:'全部',staffFilter:'全部',staffQ:'',staffSel:null,staffSort:'default',staffAgeMin:'',staffAgeMax:'',staffWorkMin:'',staffWorkMax:'',searchOpen:false,staffData:null,staffFacets:null,staffKey:'',staffList:[],detailFull:null,chgRange:'all',chgView:'timeline',chgType:'',chgPost:'',trainFilter:'全部',trainQ:'',trainKind:'自培',trainIdx:0,trainFull:null,trainDetailTab:'培训基本信息',warnFilter:'全部',salaryIdx:0,salaryFilter:'全部',salaryData:null,salaryKey:'',unitQ:'',unitAttr:[],unitData:null,currentUnit:null};
+let state={tab:'staff',view:null,todoCat:'全部',staffFilter:'全部',staffQ:'',staffSel:null,staffSort:'default',staffAgeMin:'',staffAgeMax:'',staffWorkMin:'',staffWorkMax:'',searchOpen:false,staffData:null,staffFacets:null,staffKey:'',staffList:[],detailFull:null,chgRange:'all',chgView:'timeline',chgType:'',chgPost:'',trainFilter:'全部',trainQ:'',trainKind:'自培',trainIdx:0,trainFull:null,trainDetailTab:'培训基本信息',warnFilter:'全部',salaryIdx:0,salaryFilter:'全部',salaryData:null,salaryKey:'',unitQ:'',unitAttr:[],unitData:null,currentUnit:null,aiQ:'',aiData:null,aiLoading:false,aiErr:'',aiPatch:null};
 const viewStack=[];
 
 /* ---------- 详情预取与缓存 ----------
@@ -1098,6 +1123,40 @@ async function loadSalary(){
 
 /* ---------- 机构 ---------- */
 // 机构列表：名称 / 机构属性 / 总人数 / 职工 / 天诚；默认按总人数倒序；按名称 + 属性筛选
+const AI_EXAMPLES=['35岁以下本科以上','深圳项目的员工','男·中级职称','本科以上的女员工','一年内退休的人员','2015~2017年调动的人'];
+function pageAI() {
+  const d = state.aiData;
+  const head = `<div class="aiwrap"><div class="ai-head"><div class="ai-badge">${svg(ICON.ai)}</div><div><h1>AI 问答</h1><div class="sub">用一句话查人 · 识别不准会给你选项</div></div></div>
+  <div class="ai-box">
+    <div class="ai-inputrow"><input id="aiq" placeholder="例如：深圳项目 35岁以下 本科" value="${esc(state.aiQ||'')}"><button class="ai-send" id="aisend" ${state.aiLoading?'disabled':''}>${state.aiLoading?'查询中':'提问'}</button></div>
+    <div class="ai-examples">${AI_EXAMPLES.map(x=>`<span class="ai-ex" data-aiex="${esc(x)}">${esc(x)}</span>`).join('')}</div>
+  </div>`;
+  if (state.aiLoading) return head + `<div class="ai-loading"><span class="ai-spin"></span>正在理解并查询…</div></div>`;
+  if (state.aiErr) return head + `<div class="ai-summary" style="color:#B91C1C;background:var(--softred)">${esc(state.aiErr)}</div></div>`;
+  if (!d) return head + `<div class="ai-summary" style="color:var(--muted);background:var(--softblue)">直接在上方输入你想查的信息，例如「35岁以下本科以上的男员工」。</div>${footNote()}</div>`;
+  const rows = (d.list||[]).map((s,i)=>`<div class="prow" data-aistaff="${i}"><div class="pav ${s.genderText==='女'?'f':''}">${s.photo?`<img src="${esc(s.photo)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span style="display:none">${esc(String(s.name).slice(0,1))}</span>`:esc(String(s.name).slice(0,1))}</div>
+    <div class="pinfo"><div class="ptop"><span class="pname">${esc(s.name)}</span>${s.genderText?tag(s.genderText):''}${s.posStatus?tag(s.posStatus):''}</div>
+    <div class="pmeta">${esc(s.project||'—')} · ${esc(s.post||s.professional||'—')} · ${s.age?s.age+'岁':'—'}</div></div><span style="color:#CBD5E1;font-size:18px">›</span></div>`).join('');
+  const sug = (d.suggestion||[]).map((sg,i)=>`<button class="ai-sug" data-aisug="${i}">${esc(sg.label)}</button>`).join('');
+  return head +
+    `<div class="ai-summary"><span class="q">你问：${esc(d.raw||state.aiQ||'')}</span>${esc(d.summary||'')}</div>` +
+    `<div class="sec" style="padding-left:0;padding-right:0"><div class="sec-h"><h3>匹配结果</h3><span class="more">${d.total||0} 人 · 显示前 ${(d.list||[]).length} 条</span></div>
+      <div class="card">${rows||'<div class="empty">没有匹配的人，试试下面的选项</div>'}</div></div>` +
+    (sug?`<div class="ai-follow"><div class="lbl">您是否想问：</div>${sug}</div>`:'') +
+    footNote() + `</div>`;
+}
+async function askAI(question, patch) {
+  state.aiLoading=true; state.aiErr=''; render();
+  try {
+    const body = { question };
+    if (patch) { body.cond = state.aiData && state.aiData.cond; body.hits = state.aiData && state.aiData.recognized; body.patch = patch; }
+    const j = await fetch(apiURL('/api/ask'), { method:'POST', headers:{...authHeaders(),'Content-Type':'application/json'}, body:JSON.stringify(body) }).then(r=>{ if(r.status===401){handle401();return null} return r.json() });
+    state.aiLoading=false;
+    if (j && j.code===0) { state.aiData=j.data; state.aiQ=question; }
+    else { state.aiErr=(j&&j.message)||'查询失败，请换个说法重试'; }
+  } catch(e) { state.aiLoading=false; state.aiErr='连不上后端服务，请稍后重试'; }
+  render();
+}
 function pageUnit() {
   const units = (state.unitData || DATA.units || []).slice().sort((a, b) => (Number(b.count) || 0) - (Number(a.count) || 0));
   const q = String(state.unitQ || '').trim().toLowerCase();
@@ -1301,7 +1360,7 @@ function openPreview(pv, title, type, openUrl){
 }
 function closePreview(){const ov=document.getElementById('pvOverlay');if(ov)ov.remove()}
 
-const TABS=[{k:'staff',n:'员工',i:'staff'},{k:'unit',n:'机构',i:'unit'}];
+const TABS=[{k:'staff',n:'员工',i:'staff'},{k:'ai',n:'AI问答',i:'ai'},{k:'unit',n:'机构',i:'unit'}];
 
 // 中文输入法（IME）组合期间禁止重建 DOM，否则拼音组合被打断、中文上不了屏
 let imeComposing=false, pendingRender=false;
@@ -1313,7 +1372,7 @@ function render(){
   let html='';
   if(state.view){html=state.view.html;}
   else{
-    html=state.tab==='todo'?pageTodo():state.tab==='staff'?pageStaff():state.tab==='train'?pageTrain():state.tab==='unit'?pageUnit():pageNotice();
+    html=state.tab==='todo'?pageTodo():state.tab==='staff'?pageStaff():state.tab==='ai'?pageAI():state.tab==='train'?pageTrain():state.tab==='unit'?pageUnit():pageNotice();
   }
   app.innerHTML=html;
   app.scrollTop=keepScroll?sc:0;
@@ -1351,6 +1410,31 @@ function bind(){
     uq.addEventListener('compositionend',()=>{imeComposing=false;if(pendingRender){pendingRender=false;render()}});
     uq.oninput=e=>{state.unitQ=e.target.value;clearTimeout(window.__unitQt);window.__unitQt=setTimeout(()=>render(),120)};
   }
+  // AI 问答
+  const aiq=app.querySelector('#aiq');
+  if(aiq){
+    aiq.addEventListener('compositionstart',()=>{imeComposing=true});
+    aiq.addEventListener('compositionend',()=>{imeComposing=false;if(pendingRender){pendingRender=false;render()}});
+    aiq.oninput=e=>{state.aiQ=e.target.value};
+    aiq.onkeydown=e=>{if(e.key==='Enter')askAI(state.aiQ||'',null)};
+  }
+  const aisen=app.querySelector('#aisend');if(aisen)aisen.onclick=()=>askAI(state.aiQ||'',null);
+  app.querySelectorAll('[data-aiex]').forEach(e=>e.onclick=()=>askAI(e.dataset.aiex,null));
+  app.querySelectorAll('[data-aisug]').forEach(e=>e.onclick=()=>{
+    const sg=(state.aiData&&state.aiData.suggestion||[])[+e.dataset.aisug];
+    if(!sg)return;
+    const patch={...sg.patch};
+    if(sg.extra){patch.extra=sg.extra}
+    askAI(state.aiQ||'',patch);
+  });
+  app.querySelectorAll('[data-aistaff]').forEach(e=>e.onclick=()=>{
+    const idx=+e.dataset.aistaff, s=(state.aiData&&state.aiData.list||[])[idx];
+    if(!s||!s.code)return;
+    state.staffList=(state.aiData.list||[]).slice();   // 让详情页从 AI 结果取基础信息
+    state._staffIdx=idx;state.detailTab='基本信息';state.detailFull=null;
+    go(pageStaffDetail(idx),'员工档案');
+    if(!detailCache.staff[s.code])loadStaffDetail(s.code,idx);
+  });
   // 大搜索：搜索后折叠 / 收起 / 重置
   const bsgo=app.querySelector('#bsgo');if(bsgo)bsgo.onclick=()=>{
     // 先按自然语言解析条件（如「35岁以下本科以上中级职称」），命中则回填筛选区
