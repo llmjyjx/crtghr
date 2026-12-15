@@ -807,7 +807,7 @@ function pageStaffDetail(idx) {
     <div class="dp-i"><div class="dp-n">${profileName}</div>
     <div class="dp-m">${esc(src.post || '—')}${src.project ? ' · ' + esc(src.project) : ''}</div></div>
     <div class="dp-a">${src.age ? esc(String(src.age)) + '岁' : '—'}</div></div>`;
-  const tabs = ['基本信息', '履历', '学历', '证书', '奖罚', '家庭', '文档列表'];
+  const tabs = ['基本信息', '履历', '培训', '学历', '证书', '奖罚', '家庭', '文档列表'];
   let t = state.detailTab || '基本信息';
   if (tabs.indexOf(t) < 0) t = '基本信息';
   const tabbarHtml = `<div class="ptabs under-profile">${tabs.map(x => `<div class="pt ${x === t ? 'on' : ''}" data-dtab="${x}">${x}</div>`).join('')}</div>`;
@@ -950,6 +950,18 @@ function detailTab(s, t, d) {
     }
     return `${bar}<div class="sec" style="padding-top:8px"><div class="sec-h"><h3>工作履历 / 岗位变动</h3><span class="more">${inRange.length} / ${all.length} 条</span></div>
       ${!d ? '<div class="dloading">正在加载履历…</div>' : (body || '<div class="empty" style="padding:22px">暂无履历记录</div>')}</div>${footNote()}`;
+  }
+  // ===== 培训（学员参训 + 教师任教，仅已通过）=====
+  if (t === '培训') {
+    const tr = (d && d.trainings) || [];
+    const students = tr.filter(x => x.role === '学员');
+    const teachers = tr.filter(x => x.role === '教师');
+    const row = x => `<div class="item"><div class="it1"><span class="in">${esc(x.name || '未命名培训')}</span>${tag(x.role || '—')}</div>
+      <div class="i2">${x.mode ? '形式：' + esc(x.mode) + ' · ' : ''}时间：${esc(x.begin || '—')} ~ ${esc(x.end || '—')}<br>
+      课时：${esc(x.hours || 0)} 小时${x.assess ? ' · 考核：' + esc(x.assess) : ''}${x.position ? ' · 职务：' + esc(x.position) : ''}${x.content ? '<br>内容：' + esc(x.content) : ''}${x.lecture ? '<br>授课：' + esc(x.lecture) : ''}</div></div>`;
+    return `${!d ? '<div class="dloading">正在加载培训记录…</div>' : ''}
+      ${d ? `<div class="stats"><div class="stat"><div class="v">${students.length}</div><div class="l">学员参训</div></div><div class="stat"><div class="v">${teachers.length}</div><div class="l">任教记录</div></div></div>` : ''}
+      <div class="sec" style="padding-top:6px"><div class="sec-h"><h3>培训记录</h3><span class="more">${tr.length} 条 · 仅显示已通过</span></div>${tr.map(row).join('') || (d ? '<div class="empty" style="padding:22px">暂无培训记录</div>' : '')}</div>${footNote()}`;
   }
   // ===== 家庭 =====
   if (t === '家庭') {
