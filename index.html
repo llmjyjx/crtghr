@@ -263,6 +263,19 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 .ai-follow .lbl{font-size:11px;color:var(--muted);margin-bottom:7px}
 .ai-sug{display:block;width:100%;text-align:left;border:1px solid #DDD6FE;background:#fff;border-radius:11px;padding:10px 12px;margin-bottom:7px;font-size:12.5px;color:#5B21B6;font-weight:650;cursor:pointer;position:relative}
 .ai-sug::after{content:'›';position:absolute;right:12px;color:#A78BFA;font-size:16px}
+.ai-kw{margin-top:12px}
+.ai-kw-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:9px}
+.ai-kw-title{font-size:12px;font-weight:700;color:#4338CA;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.ai-kw-title .n{background:var(--softpurple);color:#6D28D9;font-size:10px;border-radius:8px;padding:1px 7px}
+.ai-kw-opts{display:flex;flex-direction:column;gap:5px}
+.ai-kw-opt{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:12px;color:#334155;cursor:pointer;background:#fff}
+.ai-kw-opt.on{border-color:#8B5CF6;background:var(--softpurple);color:#5B21B6;font-weight:650}
+.ai-kw-opt .rd{width:14px;height:14px;border:1.5px solid #CBD5E1;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
+.ai-kw-opt.on .rd{border-color:#8B5CF6;background:#8B5CF6;box-shadow:inset 0 0 0 3px #fff}
+.ai-kw-opt .hint{margin-left:auto;font-size:10px;color:#94A3B8;font-weight:400}
+.ai-kw-opt.on .hint{color:#8B5CF6}
+.ai-kw-confirm{width:100%;border:0;border-radius:11px;background:var(--primary);color:#fff;font-size:13px;font-weight:700;padding:12px;margin-top:3px;cursor:pointer}
+.ai-kw-back{background:none;border:0;color:var(--muted);font-size:11px;padding:8px;margin-top:2px;cursor:pointer;width:100%}
 .ai-loading{text-align:center;color:var(--muted);font-size:12px;padding:26px}
 .ai-spin{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--primary);border-radius:50%;animation:airot .7s linear infinite;vertical-align:-3px;margin-right:6px}
 @keyframes airot{to{transform:rotate(360deg)}}
@@ -489,7 +502,7 @@ const fmtMoney=n=>'¥'+Number(n||0).toLocaleString('zh-CN');
 const fmtMonth=m=>{const t=String(m||'').match(/^(\d{4})\D?(\d{1,2})/);return t?t[1]+'年'+(+t[2])+'月':String(m||'—')};
 const colorOf=s=>({'职工':'','在岗':'','已上传':'g','已发放':'g','已通过':'g','已完成':'g','有效':'g','未上传':'o','待审核':'o','待开始':'o','即将到期':'o','进行中':'b','已过期':'r','驳回':'r','已驳回':'r'})[s]||'gray';
 
-let state={tab:'staff',view:null,todoCat:'全部',staffFilter:'全部',staffQ:'',staffSel:null,staffSort:'default',staffAgeMin:'',staffAgeMax:'',staffWorkMin:'',staffWorkMax:'',searchOpen:false,staffData:null,staffFacets:null,staffKey:'',staffList:[],detailFull:null,chgRange:'all',chgView:'timeline',chgType:'',chgPost:'',trainFilter:'全部',trainQ:'',trainKind:'自培',trainIdx:0,trainFull:null,trainDetailTab:'培训基本信息',warnFilter:'全部',salaryIdx:0,salaryFilter:'全部',salaryData:null,salaryKey:'',unitQ:'',unitAttr:[],unitData:null,currentUnit:null,aiQ:'',aiData:null,aiLoading:false,aiErr:'',aiPatch:null};
+let state={tab:'staff',view:null,todoCat:'全部',staffFilter:'全部',staffQ:'',staffSel:null,staffSort:'default',staffAgeMin:'',staffAgeMax:'',staffWorkMin:'',staffWorkMax:'',searchOpen:false,staffData:null,staffFacets:null,staffKey:'',staffList:[],detailFull:null,chgRange:'all',chgView:'timeline',chgType:'',chgPost:'',trainFilter:'全部',trainQ:'',trainKind:'自培',trainIdx:0,trainFull:null,trainDetailTab:'培训基本信息',warnFilter:'全部',salaryIdx:0,salaryFilter:'全部',salaryData:null,salaryKey:'',unitQ:'',unitAttr:[],unitData:null,currentUnit:null,aiQ:'',aiData:null,aiLoading:false,aiErr:'',aiPatch:null,aiKw:null,aiSel:{},aiStep:'idle'};
 const viewStack=[];
 
 /* ---------- 详情预取与缓存 ----------
@@ -1126,13 +1139,27 @@ async function loadSalary(){
 const AI_EXAMPLES=['35岁以下本科以上','深圳项目的员工','男·中级职称','本科以上的女员工','一年内退休的人员','2015~2017年调动的人'];
 function pageAI() {
   const d = state.aiData;
-  const head = `<div class="aiwrap"><div class="ai-head"><div class="ai-badge">${svg(ICON.ai)}</div><div><h1>AI 问答</h1><div class="sub">用一句话查人 · 识别不准会给你选项</div></div></div>
+  const head = `<div class="aiwrap"><div class="ai-head"><div class="ai-badge">${svg(ICON.ai)}</div><div><h1>AI 问答</h1><div class="sub">先提炼关键词 · 你确认后再查数据</div></div></div>
   <div class="ai-box">
-    <div class="ai-inputrow"><input id="aiq" placeholder="例如：深圳项目 35岁以下 本科" value="${esc(state.aiQ||'')}"><button class="ai-send" id="aisend" ${state.aiLoading?'disabled':''}>${state.aiLoading?'查询中':'提问'}</button></div>
+    <div class="ai-inputrow"><input id="aiq" placeholder="例如：过去一年调到重庆项目的人" value="${esc(state.aiQ||'')}"><button class="ai-send" id="aisend" ${state.aiLoading?'disabled':''}>${state.aiLoading?'解析中':'提问'}</button></div>
     <div class="ai-examples">${AI_EXAMPLES.map(x=>`<span class="ai-ex" data-aiex="${esc(x)}">${esc(x)}</span>`).join('')}</div>
   </div>`;
-  if (state.aiLoading) return head + `<div class="ai-loading"><span class="ai-spin"></span>正在理解并查询…</div></div>`;
+  if (state.aiLoading) return head + `<div class="ai-loading"><span class="ai-spin"></span>${state.aiStep==='kw'?'正在查询…':'正在提炼关键词…'}</div></div>`;
   if (state.aiErr) return head + `<div class="ai-summary" style="color:#B91C1C;background:var(--softred)">${esc(state.aiErr)}</div></div>`;
+  // 关键词确认态：列出提炼出的关键词，每组给 N 个选项让用户决定
+  if (state.aiStep === 'kw' && state.aiKw) {
+    const kw = state.aiKw;
+    const groupsHtml = (kw.groups||[]).map((g,gi)=>{
+      const opts = (g.options||[]).map((o,oi)=>{
+        const val = state.aiSel[g.field] !== undefined ? state.aiSel[g.field] : g.value;
+        const on = String(val) === String(o.value);
+        return `<div class="ai-kw-opt ${on?'on':''}" data-aikw="${gi}" data-aikwopt="${oi}"><span class="rd"></span><span>${esc(o.label)}</span>${o.hint?`<span class="hint">${esc(o.hint)}</span>`:''}</div>`;
+      }).join('');
+      return `<div class="ai-kw-card"><div class="ai-kw-title"><span class="n">${gi+1}</span>${esc(g.label)}</div><div class="ai-kw-opts">${opts}</div></div>`;
+    }).join('');
+    return head + `<div class="ai-kw"><div class="ai-summary"><span class="q">你问：${esc(kw.raw||state.aiQ||'')}</span>${esc(kw.summary||'')}</div>
+      ${groupsHtml}<button class="ai-kw-confirm" id="aikwconfirm">按以上选择查询</button><button class="ai-kw-back" id="aikwback">← 重新输入</button></div>${footNote()}</div>`;
+  }
   if (!d) return head + `<div class="ai-summary" style="color:var(--muted);background:var(--softblue)">直接在上方输入你想查的信息，例如「35岁以下本科以上的男员工」。</div>${footNote()}</div>`;
   const rows = (d.list||[]).map((s,i)=>`<div class="prow" data-aistaff="${i}"><div class="pav ${s.genderText==='女'?'f':''}">${s.photo?`<img src="${esc(s.photo)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span style="display:none">${esc(String(s.name).slice(0,1))}</span>`:esc(String(s.name).slice(0,1))}</div>
     <div class="pinfo"><div class="ptop"><span class="pname">${esc(s.name)}</span>${s.genderText?tag(s.genderText):''}${s.posStatus?tag(s.posStatus):''}</div>
@@ -1145,8 +1172,53 @@ function pageAI() {
     (sug?`<div class="ai-follow"><div class="lbl">您是否想问：</div>${sug}</div>`:'') +
     footNote() + `</div>`;
 }
+// 第一步：自然语言 → 提炼关键词候选，让用户确认
+async function extractKeywords(question) {
+  state.aiLoading=true; state.aiErr=''; state.aiStep='extract'; state.aiKw=null; render();
+  try {
+    const j = await fetch(apiURL('/api/ask/extract'), { method:'POST', headers:{...authHeaders(),'Content-Type':'application/json'}, body:JSON.stringify({question}) }).then(r=>{ if(r.status===401){handle401();return null} return r.json() });
+    state.aiLoading=false;
+    if (j && j.code===0) {
+      state.aiKw=j.data; state.aiQ=question; state.aiSel={};
+      (j.data.groups||[]).forEach(g=>{ state.aiSel[g.field]=g.value; });
+      state.aiStep='kw';
+    } else { state.aiErr=(j&&j.message)||'提炼失败，请换个说法重试'; state.aiStep='idle'; }
+  } catch(e) { state.aiLoading=false; state.aiErr='连不上后端服务，请稍后重试'; state.aiStep='idle'; }
+  render();
+}
+// 第二步：按用户确认的关键词组装 cond，走 /api/ask 查数据
+async function confirmKeywords() {
+  const kw=state.aiKw; if(!kw)return;
+  const c={ name:'', project:'', gender:'', edu:[], title:[], political:'', ageMin:'', ageMax:'', workMin:'',
+            intent:'staff', yearMin:'', yearMax:'', newHireDays:'', leaveDays:'', transferYears:'' };
+  // 以服务端解析出的 cond 为底，再按用户选择覆盖
+  Object.assign(c, kw.cond||{});
+  (kw.groups||[]).forEach(g=>{
+    const v=state.aiSel[g.field];
+    if(g.field==='project'){ c.project=v||''; }
+    else if(g.field==='name'){ c.name=v||''; }
+    else if(g.field==='intent'){ c.intent=v||'staff'; }
+    else if(g.field==='gender'){ c.gender=v||''; }
+    else if(g.field==='edu'){ c.edu=(v?String(v).split(',').filter(Boolean):[]); }
+    else if(g.field==='time'){
+      const sv=String(v||'');
+      c.transferYears=''; c.yearMin=''; c.yearMax='';
+      if(/^\d+$/.test(sv)) c.transferYears=sv;
+      else if(/^Y/.test(sv)){ const p=sv.slice(1).split('-'); c.yearMin=p[0]; c.yearMax=p[1]||p[0]; }
+    }
+  });
+  state.aiLoading=true; state.aiErr=''; state.aiStep='result'; render();
+  try {
+    const j = await fetch(apiURL('/api/ask'), { method:'POST', headers:{...authHeaders(),'Content-Type':'application/json'}, body:JSON.stringify({question:kw.raw||state.aiQ,cond:c}) }).then(r=>{ if(r.status===401){handle401();return null} return r.json() });
+    state.aiLoading=false;
+    if (j && j.code===0) { state.aiData=j.data; }
+    else { state.aiErr=(j&&j.message)||'查询失败，请重试'; }
+  } catch(e) { state.aiLoading=false; state.aiErr='连不上后端服务，请稍后重试'; }
+  render();
+}
+// 追问：直接沿用原结果 cond + patch（不必再确认关键词）
 async function askAI(question, patch) {
-  state.aiLoading=true; state.aiErr=''; render();
+  state.aiLoading=true; state.aiErr=''; state.aiStep='result'; render();
   try {
     const body = { question };
     if (patch) { body.cond = state.aiData && state.aiData.cond; body.hits = state.aiData && state.aiData.recognized; body.patch = patch; }
@@ -1416,10 +1488,18 @@ function bind(){
     aiq.addEventListener('compositionstart',()=>{imeComposing=true});
     aiq.addEventListener('compositionend',()=>{imeComposing=false;if(pendingRender){pendingRender=false;render()}});
     aiq.oninput=e=>{state.aiQ=e.target.value};
-    aiq.onkeydown=e=>{if(e.key==='Enter')askAI(state.aiQ||'',null)};
+    aiq.onkeydown=e=>{if(e.key==='Enter')extractKeywords(state.aiQ||'')};
   }
-  const aisen=app.querySelector('#aisend');if(aisen)aisen.onclick=()=>askAI(state.aiQ||'',null);
-  app.querySelectorAll('[data-aiex]').forEach(e=>e.onclick=()=>askAI(e.dataset.aiex,null));
+  const aisen=app.querySelector('#aisend');if(aisen)aisen.onclick=()=>extractKeywords(state.aiQ||'');
+  app.querySelectorAll('[data-aiex]').forEach(e=>e.onclick=()=>extractKeywords(e.dataset.aiex));
+  // 关键词确认：点选某组选项
+  app.querySelectorAll('[data-aikw]').forEach(e=>e.onclick=()=>{
+    const g=(state.aiKw&&state.aiKw.groups||[])[+e.dataset.aikw];
+    const o=g&&(g.options||[])[+e.dataset.aikwopt];
+    if(g&&o){state.aiSel[g.field]=o.value;render();}
+  });
+  const aikwc=app.querySelector('#aikwconfirm');if(aikwc)aikwc.onclick=()=>confirmKeywords();
+  const aikwb=app.querySelector('#aikwback');if(aikwb)aikwb.onclick=()=>{state.aiStep='idle';state.aiKw=null;state.aiData=null;render()};
   app.querySelectorAll('[data-aisug]').forEach(e=>e.onclick=()=>{
     const sg=(state.aiData&&state.aiData.suggestion||[])[+e.dataset.aisug];
     if(!sg)return;
