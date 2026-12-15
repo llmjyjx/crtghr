@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#2563EB">
 <!-- 后端 API 地址：与后端同源部署时留空；静态托管时填后端完整地址，如 https://api.example.com -->
-<meta name="api-base" content="https://cheats-starts-london-justin.trycloudflare.com">
+<meta name="api-base" content="https://returns-vic-register-seventh.trycloudflare.com">
 <title>人力通 · 移动端</title>
 <style>
 :root{
@@ -81,6 +81,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 .prow:active{background:#F8FAFD}
 .pav{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#DBEAFE,#BFDBFE);color:var(--primary-d);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;overflow:hidden;position:relative}
 .pav img{width:100%;height:100%;object-fit:cover;object-position:top center;border-radius:50%;display:block}
+.pav[data-photo],.bigav[data-photo]{cursor:zoom-in;position:relative}
+.pav[data-photo]::after,.bigav[data-photo]::after{content:'⤢';position:absolute;right:1px;bottom:1px;font-size:11px;line-height:1;color:#fff;background:rgba(15,23,42,.55);border-radius:5px;padding:2px 3px;pointer-events:none}
 .pav.f{background:linear-gradient(135deg,#FCE7F3,#FBCFE8);color:#9D174D}
 .pav.u{background:linear-gradient(135deg,#D1FAE5,#A7F3D0);color:#065F46}
 .pav.f{background:linear-gradient(135deg,#FCE7F3,#FBCFE8);color:#BE185D}
@@ -686,7 +688,8 @@ function pageStaff() {
     const cls = on ? 'on' : (String(pos).indexOf('待岗') >= 0 ? 'wait' : 'off');
     const gender = s.genderText || '—';
     const av = s.photo ? `<img src="${esc(apiURL(s.photo))}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span style="display:none">${esc(String(s.name).slice(0, 1))}</span>` : esc(String(s.name).slice(0, 1));
-    return `<div class="prow" data-staff="${i}"><div class="pav ${gender === '女' ? 'f' : ''} ${on ? '' : 'off'}">${av}</div>
+    const phAttr = s.photo ? ` data-photo="${esc(apiURL(s.photo))}" data-pname="${esc(String(s.name || '员工'))}"` : '';
+    return `<div class="prow" data-staff="${i}"><div class="pav ${gender === '女' ? 'f' : ''} ${on ? '' : 'off'}"${phAttr}>${av}</div>
       <div class="pinfo"><div class="ptop"><span class="pname">${esc(s.name)}</span><span class="pbadge ${cls}">${esc(pos)}</span></div>
       <div class="pmeta">${esc(s.type || '—')} · ${esc(gender)} · ${s.age ? s.age + '岁' : '—'} · ${esc(s.professional || s.post || '—')} · ${esc(s.project || '—')}</div></div><span style="color:#CBD5E1;font-size:18px">›</span></div>`;
   }).join('');
@@ -761,7 +764,8 @@ function pageStaffDetail(idx) {
   const photo = (d && d.base && d.base.photo) || s.photo || '';
   const av = photo ? `<img src="${esc(apiURL(photo))}" alt="${profileName}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span style="display:none">${profileName.slice(0, 1)}</span>` : `<span>${profileName.slice(0, 1)}</span>`;
   // 姓名/头像/岗位/年龄置顶条：所有页签常驻，与页签栏一起吸顶
-  const pinned = `<div class="dpin"><div class="bigav">${av}</div>
+  const pinPhoto = photo ? ` data-photo="${esc(apiURL(photo))}" data-pname="${profileName}"` : '';
+  const pinned = `<div class="dpin"><div class="bigav"${pinPhoto}>${av}</div>
     <div class="dp-i"><div class="dp-n">${profileName}</div>
     <div class="dp-m">${esc(src.post || '—')}${src.project ? ' · ' + esc(src.project) : ''}</div></div>
     <div class="dp-a">${src.age ? esc(String(src.age)) + '岁' : '—'}</div></div>`;
@@ -1167,9 +1171,9 @@ function pageUnitDetail() {
   else if (t === '人员列表') {
     const st = d.staff || [];
     const hrs = st.filter(s => s.isHr), emps = st.filter(s => !s.isHr);
-    const rowHtml = (s, i) => `<div class="prow" data-unitstaff="${st.indexOf(s)}"><div class="pav ${s.genderText === '女' ? 'f' : ''}">${s.photo ? `<img src="${esc(apiURL(s.photo))}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span style="display:none">${esc(String(s.name).slice(0, 1))}</span>` : esc(String(s.name).slice(0, 1))}</div>
+    const rowHtml = (s, i) => { const ph = s.photo ? ` data-photo="${esc(apiURL(s.photo))}" data-pname="${esc(String(s.name || '员工'))}"` : ''; return `<div class="prow" data-unitstaff="${st.indexOf(s)}"><div class="pav ${s.genderText === '女' ? 'f' : ''}"${ph}>${s.photo ? `<img src="${esc(apiURL(s.photo))}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span style="display:none">${esc(String(s.name).slice(0, 1))}</span>` : esc(String(s.name).slice(0, 1))}</div>
       <div class="pinfo"><div class="ptop"><span class="pname">${esc(s.name)}</span>${s.isHr ? tag('HR管理员', 'b') : ''}</div>
-      <div class="pmeta">${esc(s.post || s.professional || '—')} · ${esc(s.genderText || '—')} · ${s.age ? s.age + '岁' : '—'}</div></div><span style="color:#CBD5E1;font-size:18px">›</span></div>`;
+      <div class="pmeta">${esc(s.post || s.professional || '—')} · ${esc(s.genderText || '—')} · ${s.age ? s.age + '岁' : '—'}</div></div><span style="color:#CBD5E1;font-size:18px">›</span></div>`; };
     const grp = (title, arr, badge) => arr.length ? `<div class="sec-h" style="padding:10px 16px 6px;margin:0"><h3 style="font-size:13px">${title} <span style="color:var(--muted);font-weight:500">${arr.length} 人</span></h3>${badge || ''}</div><div class="card" style="margin:0 14px">${arr.map((s, i) => rowHtml(s, i)).join('')}</div>` : '';
     body = `<div style="padding-top:6px">${grp('HR 管理员', hrs, tag('已置顶', 'b'))}
       ${hrs.length && emps.length ? '<div style="height:1px;background:var(--line);margin:12px 14px"></div>' : ''}
@@ -1454,6 +1458,11 @@ function bind(){
     state.salaryIdx=i;state.salaryData=null;state.salaryKey='';render()});
   // 附件预览
   app.querySelectorAll('[data-pv]').forEach(e=>e.onclick=()=>openPreview(e.dataset.pv,e.dataset.pvt||'附件预览',e.dataset.pvtype||'file',e.dataset.pvopen||''));
+  // 头像点击看大图：阻止冒泡，避免误触进入详情
+  app.querySelectorAll('[data-photo]').forEach(e=>e.onclick=ev=>{
+    ev.stopPropagation();ev.preventDefault();
+    openPreview(e.dataset.photo,(e.dataset.pname||'员工')+' · 照片','img',e.dataset.photo);
+  });
   // 退出登录
   const lo=app.querySelector('[data-logout]');if(lo)lo.onclick=()=>showLogin();
   // 单位：列表数据来自 bootstrap(DATA.units)，无需额外请求；详情按需拉取
