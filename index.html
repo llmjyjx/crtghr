@@ -446,7 +446,7 @@ const app=$('app'), tabbar=$('tabbar'), loginPage=$('loginPage');
 // ===== 登录态管理 =====
 const TOKEN_KEY='hrMobileToken';
 // 后端 API 地址：与后端同源部署时留空；静态托管（GitHub Pages / CRTg / 独立域名）时
-// 在 <head> 里填 <meta name="api-base" content="https://479f8903e2e02f9d-114-132-98-240.serveousercontent.com"> 即可，无需改代码
+// 在 <head> 里填 <meta name="api-base" content="https://你的后端域名"> 即可，无需改代码
 const API_BASE=((document.querySelector('meta[name="api-base"]')||{}).content||window.__API_BASE__||'').replace(/\/+$/,'');
 const apiURL=p=>API_BASE+p;
 const getToken=()=>localStorage.getItem(TOKEN_KEY)||'';
