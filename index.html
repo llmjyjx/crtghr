@@ -1167,7 +1167,7 @@ function pageAI() {
   const sug = (d.suggestion||[]).map((sg,i)=>`<button class="ai-sug" data-aisug="${i}">${esc(sg.label)}</button>`).join('');
   return head +
     `<div class="ai-summary"><span class="q">你问：${esc(d.raw||state.aiQ||'')}</span>${esc(d.summary||'')}</div>` +
-    `<div class="sec" style="padding-left:0;padding-right:0"><div class="sec-h"><h3>匹配结果</h3><span class="more">${d.total||0} 人 · 显示前 ${(d.list||[]).length} 条</span></div>
+    `<div class="sec" style="padding-left:0;padding-right:0"><div class="sec-h"><h3>匹配结果</h3><span class="more">共 ${d.total||0} 人 · 返回 ${(d.list||[]).length} 条</span></div>
       <div class="card">${rows||'<div class="empty">没有匹配的人，试试下面的选项</div>'}</div></div>` +
     (sug?`<div class="ai-follow"><div class="lbl">您是否想问：</div>${sug}</div>`:'') +
     footNote() + `</div>`;
@@ -1190,7 +1190,7 @@ async function extractKeywords(question) {
 async function confirmKeywords() {
   const kw=state.aiKw; if(!kw)return;
   const c={ name:'', project:'', gender:'', edu:[], title:[], political:'', ageMin:'', ageMax:'', workMin:'',
-            intent:'staff', yearMin:'', yearMax:'', newHireDays:'', leaveDays:'', transferYears:'' };
+            intent:'staff', yearMin:'', yearMax:'', newHireDays:'', leaveDays:'', transferYears:'', limit:'30' };
   // 以服务端解析出的 cond 为底，再按用户选择覆盖
   Object.assign(c, kw.cond||{});
   (kw.groups||[]).forEach(g=>{
@@ -1200,6 +1200,7 @@ async function confirmKeywords() {
     else if(g.field==='intent'){ c.intent=v||'staff'; }
     else if(g.field==='gender'){ c.gender=v||''; }
     else if(g.field==='edu'){ c.edu=(v?String(v).split(',').filter(Boolean):[]); }
+    else if(g.field==='limit'){ c.limit=v||'30'; }
     else if(g.field==='time'){
       const sv=String(v||'');
       c.transferYears=''; c.yearMin=''; c.yearMax='';
